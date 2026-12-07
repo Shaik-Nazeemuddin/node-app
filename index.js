@@ -10,7 +10,6 @@ const app = express()
 
 const SECRET_KEY = "db16ff8eed3521783f3dfc9d1428e9456774d6cfadeab4e53cf6a7a1857d744091ec18471f675d3d3e71f71de8d552d43e906bfe950d330960ddd32fd9f189f2";
 
-//const movieArr = require('./movie.json');
 import movieArr from './movie.json' with { type: 'json' }
 import todosArr from './todos.json' with { type: 'json' }
 import todoArr from './todo.json' with { type: 'json' }
