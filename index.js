@@ -1,27 +1,3 @@
-// const http = require('http');
-
-// const server = http.createServer((req,res) => {
-//     if(req.url === '/'){
-//         res.write("Assalamualaikum Nazeemuddin");
-//     } else if(req.url === '/about') {
-//         res.write("App Khairyat se ho");
-//     } else {
-//         res.write("No such url");
-//     }
-//     res.end();
-// });
-
-// server.listen(3000,() => {
-//     console.log("server start listening at port 3000");
-// })  7893238540  HR => Venkata sasi kumar
-
-
-// 1.npm install express
-// 2.install nodemon for js changes, npm i -g nodemon (for nodejs changes to reflect )
-// API key - 98e31a0b8b4e2586697c5f2b8a90b484
-// https://api.themoviedb.org/3/genre/movie/list?api_key=98e31a0b8b4e2586697c5f2b8a90b484
-// https://api.themoviedb.org/3/movie/popular?api_key=98e31a0b8b4e2586697c5f2b8a90b484
-
 import express from 'express'
 //const express = require('express');
 import bcrypt from 'bcryptjs'
@@ -38,21 +14,10 @@ const SECRET_KEY = "db16ff8eed3521783f3dfc9d1428e9456774d6cfadeab4e53cf6a7a1857d
 import movieArr from './movie.json' with { type: 'json' }
 import todosArr from './todos.json' with { type: 'json' }
 import todoArr from './todo.json' with { type: 'json' }
-// import users from './users.json' with { type: 'json' }
-// import { users, fetchUsers, saveUser } from './main.js'
-import { fetchUsers, saveUser, usersDetails as users } from './railwaypostgress.js'
+import users from './users.json' with { type: 'json' }
+import contacts from './contacts.json' with { type: 'json' }
 
 app.use(express.json())
-
-// Enable CORS if your React app is on a different origin
-// app.use((req, res, next) => {
-//   res.header('Access-Control-Allow-Origin', '*'); // Allow all origins for simplicity in development
-//   res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
-//   // ✅ FIX: Add Authorization here
-//   res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
-//   next();
-// });
-
 
 app.use(cors({
   origin: "*",
@@ -73,6 +38,9 @@ app.get('/movies/:id', (req, res) => {
   const movie = movieArr.find((m, index) => index === movieId)
   res.send(movie)
 })
+
+
+// Todo request handling
 
 app.get('/todos', (req, res) => {
   res.send(todosArr)
@@ -126,8 +94,6 @@ app.post('/todos', (req, res) => {
   res.status(200).send(todosArr);
 })
 
-// Todo request handling
-
 app.get('/todo', (req, res) => {
   res.status(200).send(todoArr)
 })
@@ -166,16 +132,16 @@ app.post('/submitform', async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(req.body.password, salt);
     const newUser = {
-      firstname: req.body.firstname,
-      lastname: req.body.lastname,
+      firstName: req.body.firstname,
+      lastName: req.body.lastname,
       email: req.body.email,
       password: hashedPassword,
       designation: req.body.designation,
       mobile: req.body.mobile,
       gender: req.body.gender
     }
-    // users.push(newUser);
-    await saveUser(newUser);
+    users.push(newUser);
+    // await saveUser(newUser);
     console.log('Form Data Received:', req.body); // Access data in req.body
   } else {
     return res.status(400).send(`Passwords do not match`);
@@ -188,8 +154,6 @@ app.post('/submitform', async (req, res) => {
 app.get('/users', (req, res) => {
   res.status(200).send(users)
 })
-
-
 
 // ✅ Middleware here
 const authenticateToken = (req, res, next) => {
@@ -211,7 +175,6 @@ const authenticateToken = (req, res, next) => {
   });
 };
 
-
 app.post('/users/login', async (req, res) => {
   const loggedUser = await req.body;
   const user = users.find(user => loggedUser.email === user.email);
@@ -230,8 +193,8 @@ app.post('/users/login', async (req, res) => {
 
   // 3. Generate JWT
   const token = jwt.sign(
-    //{ email: user.email, name: user.firstName },
-    { email: user.email, name: user.firstname },
+    { email: user.email, name: user.firstName },
+    //{ email: user.email, name: user.firstname },
     SECRET_KEY,
     { expiresIn: "20m" }
   );
@@ -239,20 +202,20 @@ app.post('/users/login', async (req, res) => {
   res.json({
     message: "Login successful ✅",
     token: token,
-    //user: user.firstName
-    user: user.firstname
+    user: user.firstName
+    //user: user.firstname
   });
 
-  // try {
-  //   //if ((loggedUser.password === user.password) && (loggedUser.firstName === user.firstName)) {
-  //   if ((await bcrypt.compare(loggedUser.password, user.password)) && (loggedUser.email === user.email)) {
-  //     res.status(200).send(`Success`);
-  //   } else {
-  //     res.status(401).send(`Not allowed`);
-  //   }
-  // } catch {
-  //   res.status(500).send(`Error`);
-  // }
+  try {
+    //if ((loggedUser.password === user.password) && (loggedUser.firstName === user.firstName)) {
+    if ((await bcrypt.compare(loggedUser.password, user.password)) && (loggedUser.email === user.email)) {
+      res.status(200).send(`Success`);
+    } else {
+      res.status(401).send(`Not allowed`);
+    }
+  } catch {
+    res.status(500).send(`Error`);
+  }
 })
 
 
@@ -279,41 +242,37 @@ app.post("/refresh-token", authenticateToken, (req, res) => {
   });
 });
 
+// contact form handling
 
-// app.post('/users/login', (req, res) => {
-//   const { firstName, password } = req.body;
-//   if (!firstName || !password) {
-//     return res.status(400).json({ message: 'Missing credentials' });
-//   }
-
-//   const user = users.find(u => u.firstName === firstName);
-//   if (!user) {
-//     return res.status(401).json({ message: 'Invalid username or password' });
-//   }
-
-//   if (password !== user.password) {
-//     return res.status(401).json({ message: 'Invalid username or password' });
-//   }
-
-//   return res.status(200).json({ message: 'Success' });
-// });
-
-
-// const PORT = process.env.PORT || 3000
-
-// app.listen(PORT, () => {
-//   console.log(`server1 start listening at port ${PORT}...`);
-// })
-
-(async () => {
-  try {
-    await fetchUsers();
-    app.listen(8080, () => {
-      console.log(`Server running on port 8080`);
-    });
-  } catch (err) {
-    console.error("Startup failed:", err);
-    process.exit(1);
+app.post('/contactform', (req, res) => {
+  
+  if (req.body.firstname && req.body.lastname  && req.body.email && req.body.mobile && req.body.message) {
+    const newContact = {
+      firstname: req.body.firstname,
+      lastname: req.body.lastname,
+      email: req.body.email,
+      mobile: req.body.mobile,
+      message: req.body.message
+    }
+    contacts.push(newContact);
+    console.log('Form Data Received:', req.body); // Access data in req.body
+  } else {
+    return res.status(400).send(`Form data is partial`);
   }
-})();
+
+  res.status(200).send(`Contact Form Submitted Successfully`);
+})
+
+app.get('/contacts', (req, res) => {
+  res.status(200).send(contacts)
+})
+
+
+const PORT = process.env.PORT || 3000
+
+app.listen(PORT, () => {
+  console.log(`server1 start listening at port ${PORT}...`);
+})
+
+
 
